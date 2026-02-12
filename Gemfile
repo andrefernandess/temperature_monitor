@@ -52,3 +52,9 @@ group :development do
   # gem "spring"
 end
 
+
+gem "karafka-web", "~> 0.11.6"
+
+gem "letter_opener", "~> 1.10"
+
+gem "letter_opener_web", "~> 3.0"

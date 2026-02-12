@@ -29,3 +29,11 @@ class KarafkaApp < Karafka::App
     end
   end
 end
+
+Karafka::Web.setup do |config|
+  # You may want to set it per ENV. This value was randomly generated.
+  config.ui.sessions.secret = 'f29731bafd227b0d8acf88d9d3bd08d056c05e5b0eb81d0e82515a9d7128907f'
+end
+
+Karafka::Web.enable!
+

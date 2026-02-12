@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; padding: 20px; }
+    .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .header { background: #dc3545; color: white; padding: 20px; text-align: center; }
+    .header h1 { margin: 0; font-size: 24px; }
+    .body { padding: 30px; }
+    .metric { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; }
+    .metric-label { color: #666; font-weight: bold; }
+    .metric-value { color: #333; font-size: 16px; }
+    .temperature { color: #dc3545; font-size: 32px; font-weight: bold; text-align: center; padding: 20px; }
+    .footer { background: #f8f9fa; padding: 15px; text-align: center; color: #999; font-size: 12px; }
+    .badge { background: #dc3545; color: white; padding: 4px 12px; border-radius: 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚨 Alerta de Temperatura</h1>
+    </div>
+    <div class="body">
+      <div class="temperature">
+        <%= @alert[:temperature] %>°C
+      </div>
+
+      <div class="metric">
+        <span class="metric-label">Sensor ID</span>
+        <span class="metric-value"><%= @alert[:sensor_id] %></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Limite Máximo</span>
+        <span class="metric-value"><%= @alert[:max_temperature] %>°C</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Excedente</span>
+        <span class="metric-value badge">
+          +<%= (@alert[:temperature] - @alert[:max_temperature]).round(1) %>°C
+        </span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Registrado em</span>
+        <span class="metric-value"><%= @alert[:recorded_at] %></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Mensagem</span>
+        <span class="metric-value"><%= @alert[:message] %></span>
+      </div>
+    </div>
+    <div class="footer">
+      Temperature Monitor System &copy; 2026
+    </div>
+  </div>
+</body>
+</html>

@@ -11,6 +11,15 @@ class TemperatureAlertsConsumer < Karafka::BaseConsumer
         recorded_at: payload['recorded_at']
       )
 
+      # Envia email de alerta
+      TemperatureAlertMailer.critical_temperature(
+        sensor_id: alert.sensor_id,
+        temperature: alert.temperature,
+        max_temperature: alert.max_temperature,
+        message: alert.message,
+        recorded_at: alert.recorded_at
+      ).deliver_now
+
       Rails.logger.warn("🔴 Alerta salvo: #{alert.message}")
     end
   end
