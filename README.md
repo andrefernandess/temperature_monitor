@@ -1,39 +1,33 @@
 # 🌡️ Temperature Monitor
 
-Sistema de monitoramento de temperatura em tempo real com **Ruby on Rails 8**, **Apache Kafka** e **Karafka**.
+Sistema de monitoramento de temperatura em tempo real com **Ruby on Rails 7.1.6**, **Apache Kafka** e **Karafka**.
 
 ## 📋 Sobre o Projeto
 
 API REST que recebe leituras de sensores de temperatura, processa em tempo real via streaming com Kafka e dispara alertas automáticos por email quando a temperatura excede os limites configurados.
 
-## 🏗️ Arquitetura
-
-```
-Sensor → API REST → PostgreSQL
-         ↓
-    Apache Kafka
-      ↙ ↘
-temperature_readings  temperature_alerts
-      ↓                     ↓
-Consumer (log)         Consumer (salva + email)
-```
+**Arquitetura Híbrida de Banco de Dados:**
+- **PostgreSQL**: Armazena dados de sensores (SQL/ActiveRecord)
+- **MongoDB**: Armazena histórico de leituras e alertas (NoSQL/Mongoid)
 
 ## 🛠️ Stack
 
 | Tecnologia | Uso |
 |---|---|
-| Ruby on Rails 7 | API REST |
+| Ruby on Rails 7.1.6 | API REST |
 | Apache Kafka | Message streaming |
 | Karafka | Consumer framework para Kafka |
-| PostgreSQL | Banco de dados |
-| Docker Compose | Infraestrutura (Kafka, Zookeeper, PostgreSQL) |
+| PostgreSQL | Banco de dados (Sensors) |
+| MongoDB | Banco de dados (Temperature Readings, Alerts) |
+| Mongoid | ODM para MongoDB |
+| Docker Compose | Infraestrutura (Kafka, Zookeeper, PostgreSQL, MongoDB) |
 | Action Mailer | Notificações por email |
 | Letter Opener Web | Simulação de emails em desenvolvimento |
 
 ## 📦 Pré-requisitos
 
-- Ruby 3.2+
-- Rails 8
+- Ruby 3.3.6
+- Rails 7.1.6
 - Docker e Docker Compose
 - Bundler
 
@@ -52,16 +46,21 @@ cd temperature_monitor
 bundle install
 ```
 
-### 3. Suba a infraestrutura (Kafka, Zookeeper, PostgreSQL)
+### 3. Suba a infraestrutura (Kafka, Zookeeper, PostgreSQL, MongoDB)
 
 ```bash
 docker-compose up -d
 ```
 
-### 4. Configure o banco de dados
+### 4. Configure os bancos de dados
 
 ```bash
+# PostgreSQL - cria banco e executa migrations
 rails db:create db:migrate
+
+# MongoDB - Mongoid cria automaticamente ao salvar documentos
+# Mas você pode verificar a conexão com:
+# rails dbconsole --database=mongodb (se implementado)
 ```
 
 ### 5. Crie os tópicos do Kafka
@@ -135,20 +134,45 @@ curl -s -X POST http://localhost:3000/api/v1/sensors/1/temperature_readings \
   -d '{"reading": {"temperature": 55.0}}'
 ```
 
-## 📊 Painéis de Monitoramento
+## � Painéis de Monitoramento
 
-| Painel | URL |
-|---|---|
-| Karafka Web UI | http://localhost:3000/karafka |
-| Letter Opener (emails) | http://localhost:3000/letter_opener |
+Após iniciar o servidor Rails, acesse:
 
-## 🔄 Fluxo de Dados
+| Painel | URL | Descrição |
+|---|---|---|
+| Karafka Web UI | http://localhost:3000/karafka | Dashboard de monitoring dos consumers e tópicos Kafka |
+| Letter Opener | http://localhost:3000/letter_opener | Visualização dos emails enviados em desenvolvimento |
 
-1. POST na API cria uma TemperatureReading
-2. A leitura é publicada no tópico Kafka `temperature_readings`
-3. Se a temperatura excede o limite do sensor, um alerta é publicado em `temperature_alerts`
-4. O TemperatureAlertsConsumer consome o alerta, salva no banco e envia email de notificação
-5. O TemperatureReadingsConsumer consome a leitura e loga no sistema
+## �🔄 Fluxo de Dados
+
+1. **POST na API** - Um sensor envia uma leitura via `/api/v1/sensors/:id/temperature_readings`
+2. **Salva em MongoDB** - TemperatureReading é armazenado no MongoDB
+3. **Publica em Kafka** - A leitura é publicada no tópico `temperature_readings` via `SensorReadingsProducer`
+4. **Validação de Alerta** - Se `temperature > sensor.max_temperature`, um alerta é publicado em `temperature_alerts`
+5. **Consumers Processam**:
+   - `TemperatureReadingsConsumer`: Consome do tópico `temperature_readings` e registra logs
+   - `TemperatureAlertsConsumer`: Consome do tópico `temperature_alerts`, salva em MongoDB e envia email
+
+## 🏗️ Arquitetura Detalhada
+
+```
+Sensor (Cliente)
+   ↓ POST /api/v1/sensors/:id/temperature_readings
+API REST (Rails)
+   ↓ Salva em MongoDB
+TemperatureReading (MongoDB)
+   ↓ Publica via SensorReadingsProducer
+Kafka: temperature_readings
+   ├─→ TemperatureReadingsConsumer (Log)
+   └─→ SensorReadingsProducer (verifica limite)
+      ↓ Se temperature > max_temperature
+   Publica via TemperatureAlertsProducer
+Kafka: temperature_alerts
+   ↓
+TemperatureAlertsConsumer
+   ├─→ Salva alerta em MongoDB (TemperatureAlert)
+   └─→ Envia email via TemperatureAlertMailer
+```
 
 ## 📧 Notificações
 
@@ -166,19 +190,23 @@ Em desenvolvimento, os emails são capturados pelo Letter Opener Web em `/letter
 ```
 app/
 ├── consumers/
+│   ├── application_consumer.rb
 │   ├── temperature_readings_consumer.rb
 │   └── temperature_alerts_consumer.rb
 ├── controllers/api/v1/
+│   ├── base_controller.rb
 │   ├── sensors_controller.rb
 │   └── sensors/
 │       ├── temperature_readings_controller.rb
 │       └── temperature_alerts_controller.rb
 ├── mailers/
+│   ├── application_mailer.rb
 │   └── temperature_alert_mailer.rb
 ├── models/
-│   ├── sensor.rb
-│   ├── temperature_reading.rb
-│   └── temperature_alert.rb
+│   ├── application_record.rb
+│   ├── sensor.rb (PostgreSQL/ActiveRecord)
+│   ├── temperature_reading.rb (MongoDB/Mongoid)
+│   └── temperature_alert.rb (MongoDB/Mongoid)
 ├── producers/
 │   ├── sensor_readings_producer.rb
 │   └── temperature_alerts_producer.rb
