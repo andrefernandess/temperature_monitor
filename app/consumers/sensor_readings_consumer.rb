@@ -12,6 +12,23 @@ class SensorReadingsConsumer < Karafka::BaseConsumer
       )
 
       Rails.logger.info("✅ Leitura salva no MongoDB: #{reading.temperature}°C (Sensor #{reading.sensor_id})")
+
+      check_temperature_alert(payload)
+    end
+  end
+
+  private
+  def check_temperature_alert(payload)
+    sensor = Sensor.find_by(id: payload["sensor_id"])
+    return unless sensor&.max_temperature
+
+    if(payload["temperature"] > sensor.max_temperature)
+      TemperatureAlertsProducer.publish(
+        sensor_id: payload['sensor_id'],
+        temperature: payload['temperature'].to_f,
+        max_temperature: sensor.max_temperature.to_f,
+        recorded_at: payload['recorded_at']
+      )
     end
   end
 end

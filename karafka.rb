@@ -23,5 +23,9 @@ class KarafkaApp < Karafka::App
     topic :sensor_readings do
       consumer SensorReadingsConsumer
     end
+
+    topic :temperature_alerts do
+      consumer TemperatureAlertsConsumer
+    end
   end
 end

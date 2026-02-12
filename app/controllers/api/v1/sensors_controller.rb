@@ -56,7 +56,7 @@ module Api
       private
 
       def sensor_params
-        params.require(:sensor).permit(:name, :location, :status)
+        params.require(:sensor).permit(:name, :location, :status, :max_temperature)
       end
     end
   end
