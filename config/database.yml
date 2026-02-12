@@ -1,0 +1,12 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: 5
+  username: temperature
+  password: temperature123
+  host: localhost
+  port: 5432
+
+development:
+  <<: *default
+  database: temperature_monitor_development
